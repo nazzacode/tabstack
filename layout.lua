@@ -94,6 +94,20 @@ local function col_find(cols, k)
   end
 end
 
+-- weights back to an average of 1, ratios kept: every arrival halves its neighbour's, so windows that replace each other wore them
+-- down to 0.000 in the saved state; after a reload all of them 0 → 0/0 → a NaN box, and Hyprland aborts on its border
+local function col_even(cols)
+  local tot = 0
+  for _, col in ipairs(cols) do
+    if col.w and not (col.w > 0) then col.w = nil end -- saved by an older version
+    tot = tot + (col.w or 1)
+  end
+  for _, col in ipairs(cols) do
+    local w = (col.w or 1) * #cols / tot
+    col.w = math.abs(w - 1) > 1e-9 and w or nil
+  end
+end
+
 -- weighted spans: sizes[i] ∝ weight(i), summing to len
 local function spans(n, weight, len)
   local tot = 0
@@ -206,6 +220,7 @@ local function col_sync(ctx)
       lastx = f.box.x
     end
   end
+  col_even(cols)
   colstate[id] = cols
   if id > 0 then col_save(id) end
   if active then lastact[id] = active end

@@ -229,5 +229,17 @@ do
   move(t3, "right"); activate(t2); t2.fullscreen = 1
   is("maximised tab closes beside a column → column back", m.close_tab(t2).fullscreen, 0)
 end
+-- windows that replace each other, then a config reload: the weights are read from the file. Once 0.000 → NaN → Hyprland aborted
+do
+  for n in pairs(wins) do wins[n] = nil end
+  m.set_targets({})
+  local is = function(label, ok) if not ok then fails = fails + 1 end print((ok and "ok   " or "FAIL ") .. label) end
+  local a = open("R0")
+  for i = 1, 12 do local b = open("R" .. i); m.close(a); a = b end
+  m.reload()
+  is("12 windows, one after the other, reload → full width", target_of(a).box.w == 1200)
+  local f = io.open(m.state .. "/tabstack", "w"); f:write("1 " .. a.stable_id .. "@0.000\n"); f:close(); m.reload()
+  is("a zero saved by an older version → full width", target_of(a).box.w == 1200)
+end
 os.execute("rm -rf '" .. m.state .. "'")
 os.exit(fails == 0 and 0 or 1)
